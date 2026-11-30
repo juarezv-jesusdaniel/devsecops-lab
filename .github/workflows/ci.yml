@@ -1,0 +1,110 @@
+# CI: controles de seguridad y calidad. Corre en cada Pull Request y lo reutiliza el CD (workflow_call).
+# Regla: si cualquier job falla, el PR no se puede mergear (branch protection lo exige).
+#
+# NOTA DE SUPPLY CHAIN: aquí las actions van por tag para que se lean fácil. En tu repo real
+# fíjalas por SHA completo (ej. actions/checkout@<40 caracteres> # v4). En marzo de 2026 atacantes
+# reescribieron 76 de 77 tags de aquasecurity/trivy-action; quien usaba SHA no se vio afectado.
+name: CI - Security Checks
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+# Mínimo privilegio para el GITHUB_TOKEN: solo lectura por defecto; cada job pide lo extra que necesita.
+permissions:
+  contents: read
+
+jobs:
+  # 1) Secretos: lo más barato y lo más urgente. Un secreto filtrado es un incidente inmediato.
+  secret-scan:
+    name: Secret scanning (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # todo el historial: un secreto borrado en un commit viejo sigue expuesto
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # 2) Pruebas: si el código no funciona, no tiene sentido escanearlo.
+  unit-tests:
+    name: Unit tests + coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: go vet
+        run: go vet ./...
+      - name: Tests con race detector
+        run: go test -race -coverprofile=coverage.out ./...
+      - name: Quality gate de cobertura (mínimo 80%)
+        run: |
+          total_coverage=$(go tool cover -func=coverage.out | grep total | awk '{print substr($3, 1, length($3)-1)}')
+          echo "Cobertura total: ${total_coverage}%"
+          awk -v coverage="$total_coverage" 'BEGIN { if (coverage < 80) { print "Cobertura menor a 80%"; exit 1 } }'
+
+  # 3) SAST: análisis estático del código propio.
+  sast-gosec:
+    name: SAST (gosec)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # para publicar el reporte SARIF en la pestaña Security
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Instalar gosec
+        # En tu repo cambia @latest por una versión fija (ej. @v2.x.y): actualizaciones controladas.
+        run: go install github.com/securego/gosec/v2/cmd/gosec@latest
+      - name: gosec (reporte SARIF, no bloquea)
+        run: gosec -no-fail -fmt sarif -out gosec.sarif ./...
+      - name: gosec (quality gate, bloquea en severidad media o mayor)
+        run: gosec -severity medium -confidence medium ./...
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: gosec.sarif
+          category: gosec
+
+  # 4) SCA: vulnerabilidades en dependencias de terceros y en la versión de Go.
+  sca:
+    name: SCA (govulncheck + Trivy fs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: govulncheck (solo reporta CVE en código que realmente se llama)
+        uses: golang/govulncheck-action@v1
+        with:
+          go-version-file: go.mod
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          scan-type: fs
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+  # 5) IaC y Dockerfile: errores de configuración antes de que existan en AWS.
+  iac-scan:
+    name: IaC + Dockerfile (Checkov, Hadolint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hadolint (buenas prácticas de Dockerfile)
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
+      - name: Checkov (Terraform + Dockerfile)
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: .
+          framework: terraform,dockerfile
+          quiet: true
+          soft_fail: false

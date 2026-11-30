@@ -1,0 +1,7 @@
+.git
+.github
+terraform
+*.md
+.env
+*.tfstate*
+coverage.out

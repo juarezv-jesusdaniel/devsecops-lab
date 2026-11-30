@@ -1,0 +1,3 @@
+10049	IGNORE	(Non-Storable Content: es intencional, la API manda Cache-Control: no-store)
+10011	IGNORE	(Cookie Without Secure Flag: la API no usa cookies)
+10035	WARN	(Strict-Transport-Security: el laboratorio usa HTTP; en producción el ALB tendría HTTPS con ACM)

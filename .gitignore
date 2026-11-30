@@ -1,0 +1,18 @@
+# Binarios y reportes
+/api
+coverage.out
+*.sarif
+sbom*.json
+
+# Secretos locales: NUNCA al repo
+.env
+*.pem
+*.key
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!example.tfvars
+crash.log

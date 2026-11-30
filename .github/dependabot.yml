@@ -1,0 +1,24 @@
+# Dependabot revisa cada semana tres ecosistemas y abre PRs con las actualizaciones.
+# Esos PRs pasan por el mismo pipeline de CI, así que una actualización nunca entra sin ser escaneada.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+
+  # Las propias GitHub Actions también son dependencias (ver el incidente de trivy-action de marzo 2026).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: terraform
+    directory: /terraform/app
+    schedule:
+      interval: weekly
