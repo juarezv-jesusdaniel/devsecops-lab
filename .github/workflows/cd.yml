@@ -45,7 +45,7 @@ jobs:
     outputs:
       image: ${{ steps.image-reference.outputs.image }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build de la imagen
         run: docker build -t local/devsecops-lab:${{ github.sha }} .
@@ -161,7 +161,7 @@ jobs:
       contents: read
       issues: write # ZAP abre un issue con los hallazgos
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: ZAP baseline scan
         uses: zaproxy/action-baseline@v0.14.0
         with:

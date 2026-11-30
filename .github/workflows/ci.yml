@@ -21,7 +21,7 @@ jobs:
     name: Secret scanning (gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # todo el historial: un secreto borrado en un commit viejo sigue expuesto
       - uses: gitleaks/gitleaks-action@v2
@@ -33,7 +33,7 @@ jobs:
     name: Unit tests + coverage
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -55,7 +55,7 @@ jobs:
       contents: read
       security-events: write # para publicar el reporte SARIF en la pestaña Security
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -77,7 +77,7 @@ jobs:
     name: SCA (govulncheck + Trivy fs)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: govulncheck (solo reporta CVE en código que realmente se llama)
         uses: golang/govulncheck-action@v1
         with:
@@ -96,7 +96,7 @@ jobs:
     name: IaC + Dockerfile (Checkov, Hadolint)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Hadolint (buenas prácticas de Dockerfile)
         uses: hadolint/hadolint-action@v3.1.0
         with:
