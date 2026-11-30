@@ -1,3 +1,3 @@
 module github.com/juarezv-jesusdaniel/devsecops-lab
 
-go 1.24
+go 1.27
