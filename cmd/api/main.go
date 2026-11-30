@@ -3,10 +3,12 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -70,8 +72,15 @@ func runHealthcheck() int {
 	if port == "" {
 		port = "8080"
 	}
+	portNumber, err := strconv.Atoi(port)
+	if err != nil || portNumber < 1 || portNumber > 65535 {
+		return 1
+	}
+
 	client := http.Client{Timeout: 3 * time.Second}
-	response, err := client.Get("http://127.0.0.1:" + port + "/health")
+	healthURL := fmt.Sprintf("http://127.0.0.1:%d/health", portNumber)
+	// Host fijo (127.0.0.1) y puerto validado como número entre 1 y 65535: no hay SSRF posible.
+	response, err := client.Get(healthURL) // #nosec G704 -- URL a localhost con puerto validado
 	if err != nil {
 		return 1
 	}
