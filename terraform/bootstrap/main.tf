@@ -37,6 +37,18 @@ variable "github_repository" {
   default     = "devsecops-lab"
 }
 
+# GitHub incluye IDs numéricos inmutables en el claim "sub" del token OIDC.
+# Obtenlos con: gh api repos/<owner>/<repo> --jq '.owner.id, .id'
+variable "github_owner_id" {
+  description = "ID numérico del dueño del repo en GitHub"
+  type        = string
+}
+
+variable "github_repository_id" {
+  description = "ID numérico del repositorio en GitHub"
+  type        = string
+}
+
 data "aws_caller_identity" "current" {}
 
 locals {
@@ -44,6 +56,9 @@ locals {
   project_name     = "devsecops-lab"
   state_bucket     = "${local.project_name}-tfstate-${local.account_id}"
   github_repo_path = "${var.github_owner}/${var.github_repository}"
+  # Formato del sub con IDs inmutables: repo:<owner>@<owner_id>/<repo>@<repo_id>:...
+  # Si alguien borra y recrea un repo con el mismo nombre, el ID cambia y no puede asumir el rol.
+  github_subject = "repo:${var.github_owner}@${var.github_owner_id}/${var.github_repository}@${var.github_repository_id}"
 }
 
 # ---------- 1. Bucket del state ----------
@@ -120,8 +135,8 @@ data "aws_iam_policy_document" "github_trust" {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
       values = [
-        "repo:${local.github_repo_path}:ref:refs/heads/main",
-        "repo:${local.github_repo_path}:environment:production",
+        "${local.github_subject}:ref:refs/heads/main",
+        "${local.github_subject}:environment:production",
       ]
     }
   }
