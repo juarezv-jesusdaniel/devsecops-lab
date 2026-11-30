@@ -10,7 +10,7 @@ terraform {
   # State remoto en el bucket que creó bootstrap. use_lockfile evita que dos personas
   # (o dos pipelines) apliquen al mismo tiempo. Cambia el bucket por el output de bootstrap.
   backend "s3" {
-    bucket       = "devsecops-lab-tfstate-TU_ACCOUNT_ID"
+    bucket       = "devsecops-lab-tfstate-131867188148"
     key          = "app/terraform.tfstate"
     region       = "us-east-1"
     encrypt      = true
