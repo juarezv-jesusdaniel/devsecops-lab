@@ -52,7 +52,7 @@ jobs:
 
       # Se escanea ANTES del push: una imagen vulnerable nunca llega al registry.
       - name: Trivy image scan (quality gate)
-        uses: aquasecurity/trivy-action@0.35.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: local/devsecops-lab:${{ github.sha }}
           severity: CRITICAL,HIGH
@@ -61,7 +61,7 @@ jobs:
 
       - name: Trivy image scan (reporte SARIF)
         if: always()
-        uses: aquasecurity/trivy-action@0.35.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: local/devsecops-lab:${{ github.sha }}
           format: sarif
